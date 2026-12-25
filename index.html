@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Il se passe quelque chose... | Édition Spéciale Famille</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --studio-bg-1: #341807;
+      --studio-bg-2: #160903;
+      --studio-bg-3: #090301;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: 'Montserrat', sans-serif;
+      background: radial-gradient(circle at 50% 18%, var(--studio-bg-1) 0%, var(--studio-bg-2) 55%, var(--studio-bg-3) 100%);
+      color: #fff;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    .bokeh-layer { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .bokeh {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 214, 130, 0.85) 0%, rgba(245, 158, 11, 0.35) 40%, rgba(245, 158, 11, 0) 72%);
+      filter: blur(1px);
+      animation: pulseBokeh 4.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulseBokeh {
+      0% { opacity: 0.45; transform: scale(0.92); }
+      100% { opacity: 0.95; transform: scale(1.08); }
+    }
+
+    .board-outer-wrapper {
+      position: relative;
+      padding: 8px;
+      filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.78));
+      transition: filter 0.6s ease;
+    }
+
+    .board-outer-wrapper.finale-glow {
+      filter: drop-shadow(0 0 22px rgba(251, 191, 36, 0.65)) drop-shadow(0 14px 26px rgba(0, 0, 0, 0.8));
+    }
+
+    .metallic-frame {
+      position: relative;
+      background: linear-gradient(160deg, #f5f5f4 0%, #a8a29e 16%, #e7e5e4 32%, #78716c 52%, #d6d3d1 74%, #57534e 100%);
+      padding: 9px;
+      clip-path: polygon(5.8% 0%, 94.2% 0%, 94.2% 23%, 100% 23%, 100% 77%, 94.2% 77%, 94.2% 100%, 5.8% 100%, 5.8% 77%, 0% 77%, 0% 23%, 5.8% 23%);
+    }
+
+    .metallic-inner-bezel {
+      background: linear-gradient(180deg, #2b1d12 0%, #442f1d 50%, #1c130c 100%);
+      padding: 5px;
+      clip-path: polygon(5.8% 0%, 94.2% 0%, 94.2% 23.5%, 100% 23.5%, 100% 76.5%, 94.2% 76.5%, 94.2% 100%, 5.8% 100%, 5.8% 76.5%, 0% 76.5%, 0% 23.5%, 5.8% 23.5%);
+    }
+
+    .puzzle-grid {
+      display: grid;
+      grid-template-columns: repeat(16, minmax(0, 1fr));
+      grid-template-rows: repeat(4, 1fr);
+      gap: 2.5px;
+      width: 100%;
+      aspect-ratio: 16 / 5.4;
+    }
+
+    .tile-void { background: transparent; pointer-events: none; }
+    .tile-filler {
+      background: linear-gradient(180deg, #dfc08a 0%, #c59755 48%, #9a6d32 100%);
+      border: 1px solid #593a14;
+      border-radius: 2px;
+    }
+
+    .tile-slot { perspective: 600px; position: relative; }
+    .tile-card { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.48s cubic-bezier(0.34, 1.4, 0.64, 1); }
+    .tile-card.flipped { transform: rotateY(180deg); }
+
+    .tile-face {
+      position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      border-radius: 2px; display: flex; align-items: center; justify-content: center;
+    }
+
+    .tile-front {
+      background: linear-gradient(180deg, #faf3e3 0%, #ead8b4 100%);
+      border: 1.5px solid #4e3313;
+    }
+
+    .tile-front::after {
+      content: ''; width: 3.5px; height: 3.5px; border-radius: 50%; background: rgba(138, 96, 41, 0.35);
+    }
+
+    .tile-card.pre-highlight .tile-front {
+      background: linear-gradient(180deg, #fef08a 0%, #38bdf8 100%);
+      border-color: #ffffff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.95), 0 0 20px rgba(250, 204, 21, 0.85);
+    }
+
+    .tile-back {
+      background: linear-gradient(180deg, #ffffff 0%, #f3f4f6 100%);
+      border: 1.5px solid #291a09;
+      transform: rotateY(180deg);
+      color: #111827; font-weight: 900; font-size: clamp(0.76rem, 3.6vw, 1.15rem);
+    }
+
+    .studio-panel {
+      background: linear-gradient(180deg, rgba(46, 23, 9, 0.92) 0%, rgba(23, 10, 4, 0.96) 100%);
+      border: 1.5px solid rgba(245, 158, 11, 0.42);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(8px);
+    }
+
+    .choice-btn {
+      background: linear-gradient(180deg, rgba(68, 36, 16, 0.9) 0%, rgba(41, 20, 8, 0.95) 100%);
+      border: 1.5px solid rgba(217, 155, 78, 0.42);
+      transition: all 0.18s ease;
+    }
+
+    .choice-btn.wrong-picked { opacity: 0.56; border-color: rgba(248, 113, 113, 0.55); }
+    .choice-btn.correct-picked { border-color: #fde047; background: linear-gradient(135deg, #15803d 0%, #14532d 100%); }
+
+    .gold-cta-btn {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 52%, #d97706 100%);
+      color: #291202; border: 1.5px solid #fef08a;
+    }
+
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .animate-shake { animation: gentleShake 0.35s ease-in-out; }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-slide-up { animation: fadeSlideUp 0.35s ease-out forwards; }
+
+    .serif-wedding { font-family: 'Playfair Display', Georgia, serif; }
+    #confetti-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-start px-3 py-3 sm:py-5 select-none">
+  <div class="bokeh-layer" aria-hidden="true">
+    <div class="bokeh" style="width: 28px; height: 28px; top: 8%; left: 5%;"></div>
+    <div class="bokeh" style="width: 20px; height: 20px; top: 15%; right: 6%;"></div>
+    <div class="bokeh" style="width: 36px; height: 36px; top: 44%; left: -8px;"></div>
+  </div>
+  <canvas id="confetti-canvas"></canvas>
+
+  <main class="relative z-10 w-full max-w-[460px] flex flex-col gap-3">
+    <header id="board-anchor" class="flex flex-col items-center text-center pt-0.5">
+      <div class="w-full flex items-center justify-between mb-1.5 px-1">
+        <div class="w-8"></div>
+        <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold tracking-widest uppercase bg-amber-500/20 text-amber-300 border border-amber-400/40">
+          ★ Édition Spéciale Famille ★
+        </span>
+        <button id="sound-toggle" type="button" class="w-8 h-8 rounded-full flex items-center justify-center bg-amber-950/80 border border-amber-400/40 text-amber-200 text-sm">🔊</button>
+      </div>
+      <h1 class="text-base sm:text-lg font-black uppercase tracking-wide text-white px-2">
+        « IL SE PASSE QUELQUE CHOSE... »
+      </h1>
+    </header>
+
+    <section aria-label="Panneau mystère" class="w-full">
+      <div id="board-wrapper" class="board-outer-wrapper">
+        <div class="metallic-frame">
+          <div class="metallic-inner-bezel">
+            <div id="puzzle-grid" class="puzzle-grid"></div>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-center -mt-1">
+        <div id="board-status-pill" class="px-3 py-0.5 rounded-full bg-black/55 border border-amber-500/30 text-[11px] font-semibold text-amber-200/90">
+          Panneau mystère : <span id="revealed-count" class="text-amber-300 font-extrabold">0</span> / <span id="total-count">45</span> cases dévoilées
+        </div>
+      </div>
+    </section>
+
+    <section id="stage-container" class="w-full pb-4"></section>
+  </main>
+
+  <script>
+    const BOARD_LAYOUT = [
+      [
+        { type: 'void' },
+        { type: 'char', char: 'E', group: 5 },
+        { type: 'char', char: 'M', group: 5 },
+        { type: 'char', char: 'M', group: 5 },
+        { type: 'char', char: 'A', group: 5 },
+        { type: 'filler' },
+        { type: 'char', char: 'E', group: 5 },
+        { type: 'char', char: 'T', group: 5 },
+        { type: 'filler' },
+        { type: 'char', char: 'M', group: 5 },
+        { type: 'char', char: 'I', group: 5 },
+        { type: 'char', char: 'K', group: 3 },
+        { type: 'char', char: 'A', group: 5 },
+        { type: 'char', char: 'I', group: 5 },
+        { type: 'char', char: 'L', group: 5 },
+        { type: 'void' }
+      ],
+      [
+        { type: 'filler' },
+        { type: 'char', char: 'V', group: 4 },
+        { type: 'char', char: 'O', group: 5 },
+        { type: 'char', char: 'N', group: 2 },
+        { type: 'char', char: 'T', group: 5 },
+        { type: 'filler' },
+        { type: 'char', char: 'S', group: 5 },
+        { type: 'char', char: 'E', group: 5 },
+        { type: 'filler' },
+        { type: 'char', char: 'M', group: 5 },
+        { type: 'char', char: 'A', group: 5 },
+        { type: 'char', char: 'R', group: 5 },
+        { type: 'char', char: 'I', group: 5 },
+        { type: 'char', char: 'E', group: 5 },
+        { type: 'char', char: 'R', group: 5 },
+        { type: 'filler' }
+      ],
+      [
+        { type: 'filler' },
+        { type: 'filler' },
+        { type: 'char', char: 'R', group: 5 },
+        { type: 'char', char: 'E', group: 5 },
+        { type: 'char', char: 'N', group: 2 },
+        { type: 'char', char: 'D', group: 5 },
+        { type: 'char', char: 'E', group: 5 },
+        { type: 'char', char: 'Z', group: 1 },
+        { type: 'char', char: '-', group: 5 },
+        { type: 'char', char: 'V', group: 4 },
+        { type: 'char', char: 'O', group: 5 },
+        { type: 'char', char: 'U', group: 5 },
+        { type: 'char', char: 'S', group: 5 },
+        { type: 'filler' },
+        { type: 'filler' },
+        { type: 'filler' }
+      ],
+      [
+        { type: 'void' },
+        { type: 'filler' },
+        { type: 'char', char: 'E', group: 5 },
+        { type: 'char', char: 'N', group: 2 },
+        { type: 'filler' },
+        { type: 'char', char: 'É', group: 5 },
+        { type: 'char', char: 'T', group: 5 },
+        { type: 'char', char: 'É', group: 5 },
+        { type: 'filler' },
+        { type: 'char', char: '2', group: 5 },
+        { type: 'char', char: '0', group: 5 },
+        { type: 'char', char: '2', group: 5 },
+        { type: 'char', char: '8', group: 5 },
+        { type: 'char', char: '!', group: 5 },
+        { type: 'filler' },
+        { type: 'void' }
+      ]
+    ];
+
+    const QUESTIONS = [
+      {
+        id: 1,
+        revealLetters: ['Z', 'S'],
+        revealAllRemaining: false,
+        badge: 'Manche 1 • Géopolitique',
+        prompt: 'Qui a dit : « Erdogan en sait plus que quiconque sur les élections truquées » ?',
+        choices: [
+          {
+            label: 'Jean-Luc Mélenchon',
+            correct: false,
+            feedback: 'Heureusement, notre futur président est bien plus intelligent que ça.'
+          },
+          {
+            label: 'Donald Trump',
+            correct: true,
+            feedback: 'Bien vu, c’est du grand Trump ! Les lettres Z et S se retournent sur le panneau.'
+          },
+          {
+            label: 'Xi Jinping',
+            correct: false,
+            feedback: 'Trop occupé à voler des puces à Nvidia en profitant de la plus grande faiblesse de l’homme.'
+          }
+        ]
+      },
+      {
+        id: 2,
+        revealLetters: ['N'],
+        revealAllRemaining: false,
+        badge: 'Manche 2 • Vocabulaire',
+        prompt: 'Dans le langage familier et moderne, quel compliment utilise-t-on pour qualifier une personne attirante ?',
+        choices: [
+          {
+            label: 'Un pain',
+            correct: true,
+            feedback: 'La base ! Un vrai pain sur le plateau, et tous les N entrent en jeu.'
+          },
+          {
+            label: 'Une chocolatine',
+            correct: false,
+            feedback: 'On est à Toulouse ou quoi ?'
+          },
+          {
+            label: 'Un tasty crousty',
+            correct: false,
+            feedback: 'Nop, même si ce mets 5 étoiles mériterait d’apparaître au guide Michelin.'
+          }
+        ]
+      },
+      {
+        id: 3,
+        revealLetters: ['K', 'D'],
+        revealAllRemaining: false,
+        badge: 'Manche 3 • Clan Familial',
+        prompt: 'Quel est le +1 préféré de la famille ?',
+        choices: [
+          {
+            label: 'Emma',
+            correct: false,
+            feedback: 'Sarı doit encore développer son turc.'
+          },
+          {
+            label: 'Marick',
+            correct: false,
+            feedback: 'Même si c’est le seul officiel, il doit encore développer son turc.'
+          },
+          {
+            label: 'Noah',
+            correct: false,
+            feedback: 'Malgré son ancienneté, il doit encore développer son turc.'
+          },
+          {
+            label: 'Simba',
+            correct: true,
+            feedback: 'Même le chat comprend mieux le turc que cette bande de salak ! Les lettres K et D se révèlent.'
+          }
+        ]
+      },
+      {
+        id: 4,
+        revealLetters: ['V'],
+        revealAllRemaining: false,
+        badge: 'Manche 4 • Rhétorique',
+        prompt: 'Quelle expression imagée utilise-t-on pour décrire le fait d’infliger à quelqu’un un monologue interminable et ultra-détaillé sans lui laisser placer un mot ?',
+        choices: [
+          {
+            label: 'Tunnel',
+            correct: true,
+            feedback: 'On est sortis du tunnel ! Toutes les lettres V s’illuminent sur le tableau.'
+          },
+          {
+            label: 'Emy Rose',
+            correct: false,
+            feedback: 'Ça devrait être la bonne réponse.'
+          },
+          {
+            label: 'Viaduc',
+            correct: false,
+            feedback: 'Réessaie !'
+          }
+        ]
+      },
+      {
+        id: 5,
+        revealLetters: ['ALL'],
+        revealAllRemaining: true,
+        badge: 'Manche Finale • Rome',
+        prompt: 'Lors de l’escapade d’Emma et Mikail à Rome, au sommet du Trastevere face à la basilique Saint-Pierre, que s’est-il passé d’inoubliable ?',
+        choices: [
+          {
+            label: 'Mikail a perdu les clés de la chambre d’hôtel',
+            correct: false,
+            feedback: 'Mais pour qui vous le preniez ????'
+          },
+          {
+            label: 'On a mangé la meilleure glace pistache d’Italie',
+            correct: false,
+            feedback: 'On sait tous que les meilleures glaces sont en Turquie !'
+          },
+          {
+            label: 'On s’est fait bénir par le Pape par erreur',
+            correct: false,
+            feedback: 'Il était malheureusement en déplacement pro.'
+          },
+          {
+            label: 'Une très grande question a été posée là-haut. Cliquez et regardez le panneau là-haut...',
+            correct: true,
+            feedback: 'C’est officiel : le panneau se dévoile en entier pour annoncer la nouvelle ! 💍✨'
+          }
+        ]
+      }
+    ];
+
+    class TVSoundEngine {
+      constructor() { this.ctx = null; this.muted = false; }
+      unlock() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      }
+      toggleMute() {
+        this.muted = !this.muted;
+        if (!this.muted) { this.unlock(); this.playTap(); }
+        return this.muted;
+      }
+      playTone(freq, type, duration, startTimeOffset = 0, gainPeak = 0.14) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime + startTimeOffset;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {}
+      }
+      playTap() { this.playTone(660, 'sine', 0.08, 0, 0.08); }
+      playTileDing(stepIndex = 0) {
+        const baseFreq = 880 + Math.min(stepIndex, 10) * 38;
+        this.playTone(baseFreq, 'triangle', 0.28, 0, 0.14);
+        this.playTone(baseFreq * 1.5, 'sine', 0.22, 0.02, 0.07);
+      }
+      playWrongBoop() {
+        this.playTone(240, 'triangle', 0.14, 0, 0.12);
+        this.playTone(185, 'triangle', 0.2, 0.12, 0.12);
+      }
+      playCorrectSelect() {
+        this.playTone(523.25, 'triangle', 0.14, 0, 0.13);
+        this.playTone(659.25, 'triangle', 0.18, 0.09, 0.14);
+        this.playTone(783.99, 'triangle', 0.25, 0.18, 0.15);
+      }
+      playFinaleFanfare() {
+        const notes = [
+          { f: 523.25, t: 0.00, d: 0.18 },
+          { f: 659.25, t: 0.13, d: 0.18 },
+          { f: 783.99, t: 0.26, d: 0.18 },
+          { f: 1046.50, t: 0.40, d: 0.55 },
+          { f: 987.77, t: 0.65, d: 0.18 },
+          { f: 1046.50, t: 0.82, d: 0.85 }
+        ];
+        notes.forEach(n => {
+          this.playTone(n.f, 'triangle', n.d, n.t, 0.16);
+          this.playTone(n.f * 0.5, 'sine', n.d, n.t, 0.09);
+        });
+      }
+    }
+
+    class ConfettiShow {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas ? canvas.getContext('2d') : null;
+        this.particles = [];
+        this.animId = null;
+        this.startTime = 0;
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+      }
+      resize() {
+        if (!this.canvas) return;
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+      }
+      launch() {
+        if (!this.ctx) return;
+        this.stop();
+        this.resize();
+        const palette = ['#fde047', '#f59e0b', '#fffbeb', '#fbbf24', '#f43f5e', '#fef08a'];
+        const count = Math.min(115, Math.floor(window.innerWidth / 3.8));
+        this.particles = Array.from({ length: count }, () => ({
+          x: Math.random() * this.canvas.width,
+          y: -20 - Math.random() * this.canvas.height * 0.45,
+          w: 6 + Math.random() * 6,
+          h: 4 + Math.random() * 5,
+          vx: (Math.random() - 0.5) * 2.4,
+          vy: 2.1 + Math.random() * 3.2,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.16,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          wobble: Math.random() * Math.PI * 2
+        }));
+        this.startTime = performance.now();
+        const loop = (now) => {
+          const elapsed = now - this.startTime;
+          const fadeStart = 4800;
+          const maxDuration = 6600;
+          if (elapsed > maxDuration) { this.stop(); return; }
+          const globalAlpha = elapsed > fadeStart ? Math.max(0, 1 - (elapsed - fadeStart) / (maxDuration - fadeStart)) : 1;
+          this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+          this.ctx.globalAlpha = globalAlpha;
+          for (const p of this.particles) {
+            p.wobble += 0.06;
+            p.x += p.vx + Math.sin(p.wobble) * 0.6;
+            p.y += p.vy;
+            p.rot += p.vRot;
+            this.ctx.save();
+            this.ctx.translate(p.x, p.y);
+            this.ctx.rotate(p.rot);
+            this.ctx.fillStyle = p.color;
+            this.ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            this.ctx.restore();
+          }
+          this.ctx.globalAlpha = 1;
+          this.animId = requestAnimationFrame(loop);
+        };
+        this.animId = requestAnimationFrame(loop);
+      }
+      stop() {
+        if (this.animId) { cancelAnimationFrame(this.animId); this.animId = null; }
+        if (this.ctx && this.canvas) this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      }
+    }
+
+    const sound = new TVSoundEngine();
+    const confetti = new ConfettiShow(document.getElementById('confetti-canvas'));
+    const gridEl = document.getElementById('puzzle-grid');
+    const stageEl = document.getElementById('stage-container');
+    const totalCountEl = document.getElementById('total-count');
+    const boardWrapperEl = document.getElementById('board-wrapper');
+    const soundToggleBtn = document.getElementById('sound-toggle');
+
+    let tileRegistry = [];
+    let currentQuestionIdx = 0;
+    let isQuestionLocked = false;
+
+    if (soundToggleBtn) {
+      soundToggleBtn.addEventListener('click', () => {
+        const isMuted = sound.toggleMute();
+        soundToggleBtn.textContent = isMuted ? '🔇' : '🔊';
+      });
+    }
+
+    function normalizeChar(ch) {
+      return (ch || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+    }
+
+    function updateRevealedCounter() {
+      const count = tileRegistry.filter(t => t.revealed).length;
+      const el = document.getElementById('revealed-count');
+      if (el) el.textContent = count;
+    }
+
+    function buildPuzzleBoard() {
+      const grid = gridEl || document.getElementById('puzzle-grid');
+      const wrapper = boardWrapperEl || document.getElementById('board-wrapper');
+      if (!grid) return;
+
+      grid.innerHTML = '';
+      tileRegistry = [];
+      if (wrapper) wrapper.classList.remove('finale-glow');
+
+      BOARD_LAYOUT.forEach((row, rIdx) => {
+        row.forEach((cell, cIdx) => {
+          if (cell.type === 'void') {
+            const voidDiv = document.createElement('div');
+            voidDiv.className = 'tile-void';
+            grid.appendChild(voidDiv);
+          } else if (cell.type === 'filler') {
+            const fillerDiv = document.createElement('div');
+            fillerDiv.className = 'tile-filler';
+            grid.appendChild(fillerDiv);
+          } else if (cell.type === 'char') {
+            const slotDiv = document.createElement('div');
+            slotDiv.className = 'tile-slot';
+            const cardDiv = document.createElement('div');
+            cardDiv.className = 'tile-card';
+            cardDiv.dataset.group = cell.group;
+            cardDiv.dataset.char = cell.char;
+
+            const frontFace = document.createElement('div');
+            frontFace.className = 'tile-face tile-front';
+
+            const backFace = document.createElement('div');
+            backFace.className = 'tile-face tile-back';
+            backFace.textContent = cell.char;
+
+            cardDiv.appendChild(frontFace);
+            cardDiv.appendChild(backFace);
+            slotDiv.appendChild(cardDiv);
+            grid.appendChild(slotDiv);
+
+            tileRegistry.push({
+              row: rIdx, col: cIdx, group: cell.group, char: cell.char,
+              normalizedChar: normalizeChar(cell.char), cardEl: cardDiv, revealed: false
+            });
+          }
+        });
+      });
+
+      const totalEl = totalCountEl || document.getElementById('total-count');
+      if (totalEl) totalEl.textContent = tileRegistry.length;
+      updateRevealedCounter();
+    }
+
+    function revealTilesForQuestion(question, onComplete) {
+      const targetLetters = Array.isArray(question.revealLetters) ? question.revealLetters : [question.revealLetter].filter(Boolean);
+      const normalizedTargets = new Set(targetLetters.map(ch => normalizeChar(ch)));
+      const targets = question.revealAllRemaining
+        ? tileRegistry.filter(t => !t.revealed)
+        : tileRegistry.filter(t => !t.revealed && normalizedTargets.has(t.normalizedChar));
+
+      if (targets.length === 0) { if (onComplete) onComplete(); return; }
+
+      const staggerMs = question.revealAllRemaining ? 75 : 150;
+      const highlightHoldMs = 360;
+      const boardAnchor = document.getElementById('board-anchor');
+      if (boardAnchor) boardAnchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      targets.forEach(t => t.cardEl.classList.add('pre-highlight'));
+
+      targets.forEach((tile, idx) => {
+        setTimeout(() => {
+          tile.cardEl.classList.remove('pre-highlight');
+          tile.cardEl.classList.add('flipped');
+          tile.revealed = true;
+          updateRevealedCounter();
+          sound.playTileDing(idx);
+          if (idx === targets.length - 1) setTimeout(() => { if (onComplete) onComplete(); }, 450);
+        }, highlightHoldMs + idx * staggerMs);
+      });
+    }
+
+    function renderWelcomeScreen() {
+      stageEl.innerHTML = `
+        <div class="studio-panel rounded-2xl p-5 text-center fade-slide-up">
+          <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-500/20 border border-amber-400/50 text-2xl mb-2.5 shadow-inner">🎡</div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-amber-100 mb-1.5">Bienvenue sur le plateau !</h2>
+          <p class="text-xs sm:text-sm text-amber-100/80 leading-relaxed mb-4">
+            Bienvenue à tous !<br/>
+            Un message mystère se cache derrière les <strong class="text-amber-300">${tileRegistry.length} cases blanches</strong> du panneau là-haut.<br/>
+            Répondez aux <strong class="text-amber-300">5 questions</strong> pour retourner toutes les lettres !
+          </p>
+          <button id="start-game-btn" type="button" class="gold-cta-btn w-full py-3.5 px-6 rounded-xl font-extrabold text-sm sm:text-base uppercase tracking-wider cursor-pointer">
+            Lancer le jeu ✨
+          </button>
+        </div>
+      `;
+      document.getElementById('start-game-btn').addEventListener('click', () => {
+        sound.unlock(); sound.playCorrectSelect(); currentQuestionIdx = 0; renderQuestion(currentQuestionIdx);
+      });
+    }
+
+    function renderQuestion(qIndex) {
+      isQuestionLocked = false;
+      const q = QUESTIONS[qIndex];
+      const targetLetters = Array.isArray(q.revealLetters) ? q.revealLetters : [q.revealLetter].filter(Boolean);
+      const normalizedTargets = new Set(targetLetters.map(ch => normalizeChar(ch)));
+      const matchingCount = q.revealAllRemaining
+        ? tileRegistry.filter(t => !t.revealed).length
+        : tileRegistry.filter(t => !t.revealed && normalizedTargets.has(t.normalizedChar)).length;
+      const bonusLabel = q.revealAllRemaining
+        ? 'Révèle toutes les lettres restantes'
+        : `Lettre${targetLetters.length > 1 ? 's' : ''} ${targetLetters.join(' & ')} (${matchingCount} case${matchingCount > 1 ? 's' : ''})`;
+
+      const dotsHtml = QUESTIONS.map((_, idx) => {
+        if (idx < qIndex) return `<span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_6px_#fbbf24]"></span>`;
+        if (idx === qIndex) return `<span class="w-5 h-2.5 rounded-full bg-gradient-to-r from-amber-300 to-amber-500 shadow-[0_0_8px_#fde047]"></span>`;
+        return `<span class="w-2.5 h-2.5 rounded-full bg-amber-950 border border-amber-500/40"></span>`;
+      }).join('');
+
+      const lettersPrefixes = ['A', 'B', 'C', 'D'];
+      const choicesHtml = q.choices.map((choice, cIdx) => `
+        <button type="button" data-choice-idx="${cIdx}" class="choice-btn w-full text-left p-3 rounded-xl flex items-center gap-3 cursor-pointer">
+          <span class="choice-letter shrink-0 w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-xs font-black text-amber-300">${lettersPrefixes[cIdx]}</span>
+          <span class="text-xs sm:text-sm font-semibold text-amber-50 leading-snug">${choice.label}</span>
+        </button>
+      `).join('');
+
+      stageEl.innerHTML = `
+        <div class="studio-panel rounded-2xl p-4 sm:p-5 fade-slide-up">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300/90">Question ${qIndex + 1} / ${QUESTIONS.length}</span>
+            <div class="flex items-center gap-1.5" aria-hidden="true">${dotsHtml}</div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-1 mb-2">
+            <span class="text-[11px] font-bold text-amber-200/75 bg-amber-500/10 border border-amber-400/25 px-2.5 py-0.5 rounded-md">${q.badge}</span>
+            <span class="text-[11px] font-bold text-emerald-300/90 bg-emerald-950/70 border border-emerald-400/30 px-2 py-0.5 rounded-md">${bonusLabel}</span>
+          </div>
+          <h2 class="text-sm sm:text-base font-extrabold text-white leading-snug mb-3.5">${q.prompt}</h2>
+          <div id="choices-list" class="flex flex-col gap-2.5">${choicesHtml}</div>
+          <div id="feedback-box" class="hidden mt-3.5 p-3 rounded-xl text-xs sm:text-sm font-semibold leading-relaxed"></div>
+          <div id="next-btn-wrap" class="hidden mt-3.5"></div>
+        </div>
+      `;
+
+      stageEl.querySelectorAll('.choice-btn').forEach(btn => btn.addEventListener('click', () => handleChoiceTap(btn, q)));
+    }
+
+    function handleChoiceTap(btnEl, question) {
+      sound.unlock();
+      if (isQuestionLocked) return;
+      const idx = Number(btnEl.dataset.choiceIdx);
+      const choice = question.choices[idx];
+      const feedbackBox = document.getElementById('feedback-box');
+
+      if (!choice.correct) {
+        sound.playWrongBoop();
+        btnEl.classList.remove('animate-shake');
+        void btnEl.offsetWidth;
+        btnEl.classList.add('animate-shake', 'wrong-picked');
+        feedbackBox.className = 'mt-3.5 p-3 rounded-xl text-xs sm:text-sm font-semibold leading-relaxed bg-rose-950/80 border border-rose-400/40 text-rose-100 fade-slide-up';
+        feedbackBox.textContent = choice.feedback;
+        return;
+      }
+
+      isQuestionLocked = true;
+      sound.playCorrectSelect();
+      stageEl.querySelectorAll('.choice-btn').forEach(b => { b.disabled = true; if (b !== btnEl) b.style.opacity = '0.45'; });
+      btnEl.classList.remove('wrong-picked');
+      btnEl.classList.add('correct-picked');
+      const badgeLetter = btnEl.querySelector('.choice-letter');
+      if (badgeLetter) {
+        badgeLetter.textContent = '✓';
+        badgeLetter.className = 'choice-letter shrink-0 w-7 h-7 rounded-lg bg-amber-300 text-amber-950 flex items-center justify-center text-sm font-black';
+      }
+      feedbackBox.className = 'mt-3.5 p-3 rounded-xl text-xs sm:text-sm font-semibold leading-relaxed bg-emerald-950/85 border border-amber-300/60 text-amber-100 fade-slide-up';
+      feedbackBox.textContent = choice.feedback;
+
+      setTimeout(() => {
+        revealTilesForQuestion(question, () => {
+          if (currentQuestionIdx === QUESTIONS.length - 1) {
+            triggerGrandFinale();
+          } else {
+            const nextWrap = document.getElementById('next-btn-wrap');
+            if (nextWrap) {
+              nextWrap.classList.remove('hidden');
+              nextWrap.innerHTML = `<button id="next-question-btn" type="button" class="gold-cta-btn w-full py-3 px-5 rounded-xl font-extrabold text-xs sm:text-sm uppercase tracking-wider cursor-pointer fade-slide-up">Question suivante →</button>`;
+              document.getElementById('next-question-btn').addEventListener('click', () => {
+                sound.playTap(); currentQuestionIdx += 1; renderQuestion(currentQuestionIdx);
+              });
+            }
+          }
+        });
+      }, 320);
+    }
+
+    function triggerGrandFinale() {
+      const wrapper = boardWrapperEl || document.getElementById('board-wrapper');
+      if (wrapper) wrapper.classList.add('finale-glow');
+      sound.playFinaleFanfare();
+      confetti.launch();
+      const pillEl = document.getElementById('board-status-pill');
+      if (pillEl) pillEl.innerHTML = `<span class="text-amber-300 font-extrabold">✨ PANNEAU COMPLET • FÉLICITATIONS ! ✨</span>`;
+      setTimeout(() => renderSaveTheDateCard(), 650);
+    }
+
+    function renderSaveTheDateCard() {
+      stageEl.innerHTML = `
+        <div class="studio-panel rounded-2xl p-5 sm:p-6 text-center border-2 border-amber-300/80 shadow-[0_0_30px_rgba(251,191,36,0.28)] fade-slide-up relative overflow-hidden">
+          <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-[11px] font-extrabold uppercase tracking-widest mb-3">💍 Elle a dit OUI à Rome !</div>
+          <h2 class="serif-wedding text-3xl sm:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-100 to-amber-300 mb-2">Emma &amp; Mikail</h2>
+          <p class="text-xs sm:text-sm text-amber-100/90 leading-relaxed mb-4 px-1">
+            Tout en haut du <strong class="text-amber-200">Trastevere</strong>, avec la vue sur la basilique Saint-Pierre, une nouvelle aventure a commencé... et nous avions tellement hâte de partager la nouvelle avec vous !
+          </p>
+          <div class="rounded-xl bg-gradient-to-b from-amber-500/20 to-amber-900/30 border border-amber-300/50 p-3.5 mb-4">
+            <div class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-amber-300 mb-1">Save The Date</div>
+            <div class="text-lg sm:text-xl font-black text-white tracking-wide">Rendez-vous à l’Été 2028 ! 🥂</div>
+            <div class="text-[11px] text-amber-200/80 mt-0.5">Préparez vos plus belles tenues (et vos mouchoirs ❤️)</div>
+          </div>
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5">
+            <button id="celebrate-again-btn" type="button" class="gold-cta-btn w-full sm:w-auto flex-1 py-2.5 px-4 rounded-xl font-extrabold text-xs uppercase tracking-wider cursor-pointer">Relancer les confettis 🎉</button>
+            <button id="replay-game-btn" type="button" class="w-full sm:w-auto py-2.5 px-4 rounded-xl font-bold text-xs uppercase tracking-wider bg-amber-950/80 border border-amber-400/40 text-amber-200 hover:bg-amber-900/70 transition cursor-pointer">Rejouer la partie ↺</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('celebrate-again-btn').addEventListener('click', () => { sound.unlock(); sound.playFinaleFanfare(); confetti.launch(); });
+      document.getElementById('replay-game-btn').addEventListener('click', () => {
+        sound.unlock(); sound.playTap(); confetti.stop();
+        const pillEl = document.getElementById('board-status-pill');
+        if (pillEl) pillEl.innerHTML = `Panneau mystère : <span id="revealed-count" class="text-amber-300 font-extrabold">0</span> / <span id="total-count">${tileRegistry.length}</span> cases dévoilées`;
+        buildPuzzleBoard(); renderWelcomeScreen();
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => { buildPuzzleBoard(); renderWelcomeScreen(); });
+  </script>
+</body>
+</html>
